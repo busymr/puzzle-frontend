@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼图游戏 - 首页</title>
+    <link rel="stylesheet" href="./css/common.css">
+    <style>
+        .level-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .level-card {
+            background: #fff; border-radius: 10px; overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.15s;
+            text-decoration: none; color: inherit; display: block;
+        }
+        .level-card:hover { transform: translateY(-2px); text-decoration: none; }
+        .level-card img { width: 100%; height: 120px; object-fit: cover; display: block; }
+        .level-card .info { padding: 0.6rem 0.8rem; }
+        .level-card .info .name { font-weight: 600; margin-bottom: 0.2rem; }
+        .level-card .info .time { font-size: 0.85rem; color: #888; }
+        .code-form { display: flex; gap: 0.5rem; }
+        .code-form input { flex: 1; text-transform: uppercase; letter-spacing: 0.1em; }
+        .empty { color: #999; margin-top: 0.5rem; }
+    </style>
+</head>
+<body>
+    <div class="nav" id="app-nav"></div>
+    <div class="container">
+        <div id="app-flash" class="flash"></div>
+
+        <div class="card">
+            <h2>系统关卡(直接玩)</h2>
+            <p class="help">所有人可玩,无需注册</p>
+            <div id="system-levels" class="level-grid"></div>
+            <p id="system-empty" class="empty" style="display:none;">(暂无系统关卡)</p>
+        </div>
+
+        <div class="card">
+            <h2>输入房间码</h2>
+            <p class="help">有人分享了私有关卡给你?输入 8 位房间码进入</p>
+            <form id="code-form" class="code-form" style="margin-top:0.5rem;">
+                <input type="text" name="code" placeholder="例如:ABC23DEF" maxlength="8" required>
+                <button type="submit" class="btn">开始</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="./js/config.js"></script>
+    <script src="./js/api.js"></script>
+    <script src="./js/common.js"></script>
+    <script>
+    (async function () {
+        await renderNav('home');
+
+        // 加载系统关卡
+        const r = await API.listLevels({ system: 1 });
+        const container = document.getElementById('system-levels');
+        const emptyEl = document.getElementById('system-empty');
+        if (r.ok && r.data.levels.length > 0) {
+            container.innerHTML = r.data.levels.map(function (lv) {
+                return `
+                    <a class="level-card" href="./play.html?code=${lv.share_code}">
+                        <img src="${API.absUrl(lv.image_url)}" alt="${lv.name}">
+                        <div class="info">
+                            <div class="name">${escapeHtml(lv.name)}</div>
+                            <div class="time">${lv.time_limit} 秒</div>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        } else {
+            emptyEl.style.display = 'block';
+        }
+
+        // 房间码表单
+        document.getElementById('code-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const code = e.target.code.value.trim().toUpperCase();
+            if (!code) return;
+            // 简单校验:服务端再做权威校验
+            const r2 = await API.getLevelByCode(code);
+            if (r2.ok) {
+                window.location.href = './play.html?code=' + code;
+            } else {
+                flashMsg(r2.error || '房间码无效', 'error');
+            }
+        });
+    })();
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    </script>
+</body>
+</html>

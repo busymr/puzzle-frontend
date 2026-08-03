@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的关卡</title>
+    <link rel="stylesheet" href="./css/common.css">
+    <style>
+        .level-table { width: 100%; border-collapse: collapse; }
+        .level-table th, .level-table td { padding: 0.7rem; text-align: left; border-bottom: 1px solid #eee; vertical-align: middle; }
+        .level-table th { background: #fafafa; font-weight: 600; }
+        .level-table img.thumb { width: 60px; height: 60px; object-fit: cover; border-radius: 4px; }
+        .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.75rem; font-weight: 600; }
+        .badge-system { background: #fff3cd; color: #856404; }
+        .badge-private { background: #d1ecf1; color: #0c5460; }
+        .code-box { font-family: 'Courier New', monospace; background: #f5f5f0; padding: 0.2rem 0.4rem; border-radius: 3px; letter-spacing: 0.1em; font-weight: 600; }
+        .copy-btn { margin-left: 0.3rem; cursor: pointer; background: none; border: 1px solid #ccc; padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.8rem; }
+        .copy-btn:hover { background: #eee; }
+        .create-form { background: #fafafa; }
+
+        /* 窄屏(< 600px)压缩表格:只隐藏缩略图列 */
+        @media screen and (max-width: 600px) {
+            .level-table th, .level-table td { padding: 0.4rem 0.3rem; font-size: 0.85rem; }
+            .code-box { letter-spacing: 0.05em; padding: 0.15rem 0.3rem; font-size: 0.85rem; }
+            .copy-btn { padding: 0.1rem 0.3rem; font-size: 0.7rem; }
+            /* 缩略图列(第 1 列)在小屏隐藏 */
+            .level-table th:nth-child(1),
+            .level-table td:nth-child(1) { display: none; }
+            /* 关卡名允许换行 */
+            .level-table td:nth-child(2) { word-break: break-all; }
+        }
+    </style>
+</head>
+<body>
+    <div class="nav" id="app-nav"></div>
+    <div class="container">
+        <div id="app-flash" class="flash"></div>
+
+        <div class="card create-form">
+            <h2>创建新关卡</h2>
+            <form id="create-form">
+                <div class="form-group">
+                    <label>关卡名</label>
+                    <input type="text" name="name" required maxlength="120" placeholder="例如:风景一">
+                </div>
+                <div class="form-group">
+                    <label>限时(秒,5-3600)</label>
+                    <input type="number" name="time_limit" required min="5" max="3600" step="0.1" value="60">
+                </div>
+                <div class="form-group">
+                    <label>关卡图片(png / jpg / jpeg,≤ 10MB)</label>
+                    <input type="file" name="image" required accept=".png,.jpg,.jpeg" id="image-input">
+                    <img id="image-preview" alt="" style="display:none;margin-top:0.5rem;max-width:160px;max-height:160px;border-radius:6px;border:1px solid #eee;">
+                    <p class="help">建议 1:1 正方形图片,会自动切 9 块</p>
+                </div>
+                <div class="form-group" id="public-row" style="display:none;">
+                    <label style="display:flex;align-items:center;gap:0.4rem;">
+                        <input type="checkbox" name="is_system" value="1">
+                        <span>公开为系统关卡(对所有人可见,首页展示)</span>
+                    </label>
+                    <p class="help">默认不勾选,创建为私有关卡(需要房间码访问)</p>
+                </div>
+                <button type="submit" class="btn">创建</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2 id="levels-title">我的关卡 (0)</h2>
+            <table class="level-table" id="level-table" style="display:none;">
+                <thead>
+                    <tr>
+                        <th>缩略图</th>
+                        <th>关卡名</th>
+                        <th>时间</th>
+                        <th>类型</th>
+                        <th>房间码</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="level-tbody"></tbody>
+            </table>
+            <p id="empty-tip" class="help" style="display:none;">还没有关卡,先用上面的表单创建一个</p>
+        </div>
+    </div>
+
+    <script src="./js/config.js"></script>
+    <script src="./js/api.js"></script>
+    <script src="./js/common.js"></script>
+    <script>
+    function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    async function loadLevels() {
+        const me = await API.me();
+        if (!me.ok || !me.data.authenticated) {
+            window.location.href = 'login.html';
+            return null;
+        }
+        const user = me.data.user;
+
+        // admin 看到所有关卡;普通用户只看自己的私有
+        const r = user.is_admin
+            ? await API.listLevels()
+            : await API.listLevels({ mine: 1 });
+
+        if (!r.ok) {
+            flashMsg(r.error, 'error');
+            return user;
+        }
+
+        const levels = r.data.levels;
+        const title = document.getElementById('levels-title');
+        const table = document.getElementById('level-table');
+        const tbody = document.getElementById('level-tbody');
+        const empty = document.getElementById('empty-tip');
+
+        title.textContent = (user.is_admin ? '所有关卡' : '我的私有关卡') + ' (' + levels.length + ')';
+        if (levels.length === 0) {
+            empty.style.display = 'block';
+            table.style.display = 'none';
+        } else {
+            empty.style.display = 'none';
+            table.style.display = 'table';
+            tbody.innerHTML = levels.map(function (lv) {
+                const isOwn = lv.owner_id === user.id;
+                const canDelete = user.is_admin || (isOwn && !lv.is_system);
+                const typeBadge = lv.is_system
+                    ? '<span class="badge badge-system">系统</span>'
+                    : '<span class="badge badge-private">私密</span>';
+                return `
+                    <tr data-id="${lv.id}">
+                        <td><img class="thumb" src="${API.absUrl(lv.image_url)}" alt=""></td>
+                        <td><strong>${escapeHtml(lv.name)}</strong></td>
+                        <td>${lv.time_limit}s</td>
+                        <td>${typeBadge}</td>
+                        <td>
+                            <span class="code-box">${lv.share_code}</span>
+                            <button class="copy-btn" data-code="${lv.share_code}">复制</button>
+                        </td>
+                        <td style="white-space:nowrap;">
+                            ${!lv.is_system ? `<a href="./play.html?code=${lv.share_code}" class="btn btn-small" style="margin-right:0.3rem;">▶ 试玩</a>` : ''}
+                            ${canDelete ? `<button class="btn btn-danger btn-small" data-del="${lv.id}" data-name="${escapeHtml(lv.name)}">删除</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 复制按钮
+            tbody.querySelectorAll('.copy-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const code = btn.getAttribute('data-code');
+                    navigator.clipboard.writeText(code).then(function () {
+                        const orig = btn.textContent;
+                        btn.textContent = '✓';
+                        setTimeout(function () { btn.textContent = orig; }, 1000);
+                    }).catch(function () {
+                        prompt('复制失败,请手动复制:', code);
+                    });
+                });
+            });
+
+            // 删除按钮
+            tbody.querySelectorAll('[data-del]').forEach(function (btn) {
+                btn.addEventListener('click', async function () {
+                    const id = btn.getAttribute('data-del');
+                    const name = btn.getAttribute('data-name');
+                    if (!confirm('确认删除关卡「' + name + '」?图片也会删除。')) return;
+                    const r2 = await API.deleteLevel(id);
+                    if (r2.ok) {
+                        flashMsg('已删除', 'success');
+                        loadLevels();
+                    } else {
+                        flashMsg(r2.error, 'error');
+                    }
+                });
+            });
+        }
+        return user;
+    }
+
+    (async function () {
+        const user = await loadLevels();
+        if (!user) return;
+        await renderNav('dashboard');
+
+        // admin 显示"公开"选项
+        if (user.is_admin) {
+            document.getElementById('public-row').style.display = 'block';
+        }
+
+        // 创建表单
+        // 图片选完后本地预览
+        document.getElementById('image-input').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            const preview = document.getElementById('image-preview');
+            if (!file) {
+                preview.style.display = 'none';
+                preview.removeAttribute('src');
+                return;
+            }
+            // 释放上一个 objectURL,避免内存泄漏
+            if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+            const url = URL.createObjectURL(file);
+            preview.src = url;
+            preview.dataset.url = url;
+            preview.style.display = 'block';
+        });
+
+        document.getElementById('create-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const f = e.target;
+            const fd = new FormData();
+            fd.append('name', f.name.value.trim());
+            fd.append('time_limit', f.time_limit.value);
+            const file = f.image.files[0];
+            if (!file) {
+                flashMsg('请选择图片', 'error'); return;
+            }
+            fd.append('image', file);
+            if (f.is_system && f.is_system.checked) {
+                fd.append('is_system', '1');
+            }
+            const r = await API.createLevel(fd);
+            if (r.ok) {
+                flashMsg(r.data.message, 'success');
+                f.reset();
+                // 清掉预览图
+                const preview = document.getElementById('image-preview');
+                if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+                preview.removeAttribute('src');
+                preview.style.display = 'none';
+                loadLevels();
+            } else {
+                flashMsg(r.error, 'error');
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

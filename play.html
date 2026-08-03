@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>拼图游戏</title>
+    <link rel="shortcut icon" type="image/x-icon" href="./img/logo.png">
+    <link rel="stylesheet" href="./css/index.css">
+    <link rel="stylesheet" href="./css/rem.css">
+    <style>
+    /* 防止微信长按弹窗 */
+    #gameBox img {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        pointer-events: none;
+    }
+    /* 顶部简单返回链接(用 px 固定大小,不受 rem.css 影响) */
+    .play-nav { position: fixed; top: 6px; left: 6px; z-index: 1000; }
+    .play-nav a {
+        background: rgba(255,255,255,0.7);
+        padding: 3px 10px;
+        border-radius: 4px;
+        color: #c77b02;
+        text-decoration: none;
+        font-size: 11px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: inline-flex;
+        align-items: center;
+        line-height: 1.2;
+    }
+    .play-nav a:hover { background: rgba(255,255,255,0.95); }
+    </style>
+</head>
+<body>
+    <div class="play-nav"><a href="./index.html">← 返回首页</a></div>
+    <div class="page1">
+        <button id="reset" class="game-reset-btn" disabled>重新开始</button>
+        <div class="game-box">
+            <div class="game-pop-box ui-center" id="layer">
+                <div class="game-warp">
+                    <div class="game-pop-hd">
+                        <h2>挑战失败!</h2>
+                        <p>再接再厉!</p>
+                    </div>
+                    <button id="start" class="game-start-btn">开始</button>
+                </div>
+            </div>
+            <ul id="gameBox">
+                <li><img src="" alt=""></li>
+                <li><img src="" alt=""></li>
+                <li><img src="" alt=""></li>
+                <li><img src="" alt=""></li>
+                <li><img src="" alt=""></li>
+                <li><img src="" alt=""></li>
+                <li><img src="" alt=""></li>
+                <li><img src="" alt=""></li>
+                <li><img src="" alt=""></li>
+            </ul>
+        </div>
+        <span class="play-time" id="timing">?</span>
+        <p class="pages">
+            第&nbsp;<strong id="level">?</strong>&nbsp;/&nbsp;<span id="levels">?</span>&nbsp;关,
+            本关限时<span id="time">?</span>秒
+        </p>
+    </div>
+    <canvas id="canvas" style="display:none" width="300" height="300"></canvas>
+
+    <script src="./js/config.js"></script>
+    <script src="./js/api.js"></script>
+    <script src="./js/common.js"></script>
+    <script src="./js/game.js"></script>
+</body>
+</html>

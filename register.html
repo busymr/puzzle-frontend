@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册</title>
+    <link rel="stylesheet" href="./css/common.css">
+    <style>
+        .step { display: none; }
+        .step.active { display: block; }
+        .step-indicator { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        .step-indicator .dot {
+            flex: 1; height: 4px; background: #ddd; border-radius: 2px;
+        }
+        .step-indicator .dot.active { background: #c77b02; }
+        .dev-code-hint {
+            background: #fff3cd; border: 1px solid #ffeaa7; padding: 0.7rem;
+            border-radius: 6px; margin: 0.5rem 0; font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav" id="app-nav"></div>
+    <div class="container">
+        <div id="app-flash" class="flash"></div>
+        <div class="card" style="max-width:400px;margin:2rem auto;">
+            <div class="step-indicator">
+                <div class="dot active" data-step="1"></div>
+                <div class="dot" data-step="2"></div>
+            </div>
+
+            <!-- Step 1: 输入邮箱 -->
+            <div id="step-1" class="step active">
+                <h2>注册 - 第 1 步</h2>
+                <p class="help">输入邮箱,我们会发送 6 位验证码</p>
+                <form id="email-form" style="margin-top:1rem;">
+                    <div class="form-group">
+                        <label>邮箱</label>
+                        <input type="email" name="email" required autofocus placeholder="your@example.com">
+                    </div>
+                    <button type="submit" class="btn" style="width:100%;">发送验证码</button>
+                </form>
+                <p style="margin-top:1rem;text-align:center;">
+                    已有账号?<a href="login.html">直接登录</a>
+                </p>
+                <p class="help" style="margin-top:0.5rem;">
+                    开发模式下验证码会直接显示在页面上
+                </p>
+            </div>
+
+            <!-- Step 2: 输入验证码 + 用户名 + 密码 -->
+            <div id="step-2" class="step">
+                <h2>注册 - 第 2 步</h2>
+                <p class="help">验证码已发送到 <strong id="email-display"></strong></p>
+                <div id="dev-code-box" class="dev-code-hint" style="display:none;">
+                    开发模式验证码:<strong id="dev-code"></strong>
+                </div>
+                <form id="register-form" style="margin-top:1rem;">
+                    <div class="form-group">
+                        <label>6 位验证码</label>
+                        <input type="text" name="code" required autofocus maxlength="6" pattern="\d{6}" placeholder="例如:482931">
+                    </div>
+                    <div class="form-group">
+                        <label>用户名(3-64 字符,字母数字下划线)</label>
+                        <input type="text" name="username" required minlength="3" maxlength="64" pattern="[\w.\-]+">
+                    </div>
+                    <div class="form-group">
+                        <label>密码(至少 6 位)</label>
+                        <input type="password" name="password" required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label>再次输入密码</label>
+                        <input type="password" name="password2" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn" style="width:100%;">完成注册</button>
+                </form>
+                <p style="margin-top:1rem;text-align:center;">
+                    <a href="#" id="resend-link">没收到?重新发送</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/config.js"></script>
+    <script src="./js/api.js"></script>
+    <script src="./js/common.js"></script>
+    <script>
+    let currentEmail = '';
+
+    function showStep(n) {
+        document.querySelectorAll('.step').forEach(function (el) {
+            el.classList.remove('active');
+        });
+        document.getElementById('step-' + n).classList.add('active');
+        document.querySelectorAll('.step-indicator .dot').forEach(function (el) {
+            el.classList.remove('active');
+            if (parseInt(el.dataset.step) <= n) el.classList.add('active');
+        });
+    }
+
+    (async function () {
+        await renderNav('register');
+
+        // Step 1: 提交邮箱
+        document.getElementById('email-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const email = e.target.email.value.trim();
+            const r = await API.sendCode(email);
+            if (r.ok) {
+                currentEmail = email;
+                document.getElementById('email-display').textContent = email;
+                // 开发模式:直接显示验证码
+                if (r.data && r.data.dev_code) {
+                    document.getElementById('dev-code').textContent = r.data.dev_code;
+                    document.getElementById('dev-code-box').style.display = 'block';
+                }
+                showStep(2);
+                flashMsg('验证码已发送', 'success');
+            } else {
+                flashMsg(r.error, 'error');
+            }
+        });
+
+        // 重新发送
+        document.getElementById('resend-link').addEventListener('click', async function (e) {
+            e.preventDefault();
+            const r = await API.sendCode(currentEmail);
+            if (r.ok) {
+                if (r.data && r.data.dev_code) {
+                    document.getElementById('dev-code').textContent = r.data.dev_code;
+                }
+                flashMsg('验证码已重新发送', 'success');
+            } else {
+                flashMsg(r.error, 'error');
+            }
+        });
+
+        // Step 2: 提交注册
+        document.getElementById('register-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const f = e.target;
+            const r = await API.register(
+                currentEmail,
+                f.code.value.trim(),
+                f.username.value.trim(),
+                f.password.value,
+                f.password2.value
+            );
+            if (r.ok) {
+                flashMsg('注册成功!正在跳转...', 'success', 1500);
+                setTimeout(function () { window.location.href = 'dashboard.html'; }, 800);
+            } else {
+                flashMsg(r.error, 'error');
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

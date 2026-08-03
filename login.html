@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录</title>
+    <link rel="stylesheet" href="./css/common.css">
+</head>
+<body>
+    <div class="nav" id="app-nav"></div>
+    <div class="container">
+        <div id="app-flash" class="flash"></div>
+        <div class="card" style="max-width:400px;margin:2rem auto;">
+            <h2>登录</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" name="username" required autofocus>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" name="password" required>
+                </div>
+                <button type="submit" class="btn" style="width:100%;">登录</button>
+            </form>
+            <p style="margin-top:1rem;text-align:center;">
+                还没账号?<a href="register.html">立即注册</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="./js/config.js"></script>
+    <script src="./js/api.js"></script>
+    <script src="./js/common.js"></script>
+    <script>
+    (async function () {
+        await renderNav('login');
+        document.getElementById('login-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const f = e.target;
+            const r = await API.login(f.username.value.trim(), f.password.value);
+            if (r.ok) {
+                flashMsg(r.data.message, 'success', 1500);
+                setTimeout(function () { window.location.href = 'dashboard.html'; }, 500);
+            } else {
+                flashMsg(r.error, 'error');
+            }
+        });
+    })();
+    </script>
+</body>
+</html>
