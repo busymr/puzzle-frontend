@@ -12,4 +12,4 @@
 // 改成下面这一行以切到生产环境:
 // window.API_BASE = '';
 
-window.API_BASE = 'http://localhost:5000';
+window.API_BASE = '//h5.threeperson.com';
