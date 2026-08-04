@@ -102,21 +102,21 @@
 
             const dialog = document.createElement('div');
             dialog.style.cssText = [
-                'background:#fff', 'border-radius:10px',
-                'max-width:360px', 'width:100%',
-                'box-shadow:0 10px 40px rgba(0,0,0,0.2)',
+                'background:#fff', 'border-radius:8px',
+                'max-width:280px', 'width:100%',
+                'box-shadow:0 8px 30px rgba(0,0,0,0.18)',
                 'overflow:hidden', 'animation:modalPop .2s ease-out'
             ].join(';');
 
             dialog.innerHTML = `
-                <div style="padding:1rem 1.2rem 0.5rem;font-weight:600;font-size:1.05rem;color:#c77b02;">${escapeHtml(title)}</div>
-                <div style="padding:0.5rem 1.2rem 1.2rem;color:#444;line-height:1.5;word-break:break-word;">${escapeHtml(message)}</div>
-                <div style="display:flex;gap:0.5rem;padding:0.8rem 1.2rem;background:#fafafa;border-top:1px solid #eee;justify-content:flex-end;">
+                <div style="padding:0.75rem 1rem 0.4rem;font-weight:600;font-size:0.92rem;color:#c77b02;">${escapeHtml(title)}</div>
+                <div style="padding:0.35rem 1rem 0.8rem;color:#555;line-height:1.5;word-break:break-word;font-size:0.85rem;">${escapeHtml(message)}</div>
+                <div style="display:flex;gap:0.4rem;padding:0.55rem 1rem;background:#fafafa;border-top:1px solid #eee;justify-content:flex-end;">
                     ${buttons.map(function (b, i) {
                         const bg = b.primary ? '#c77b02' : '#fff';
                         const color = b.primary ? '#fff' : '#555';
                         const border = b.primary ? '#c77b02' : '#ccc';
-                        return `<button data-idx="${i}" style="padding:0.5rem 1.2rem;border:1px solid ${border};border-radius:6px;background:${bg};color:${color};cursor:pointer;font-size:0.95rem;font-weight:${b.primary ? '600' : 'normal'};">${escapeHtml(b.label)}</button>`;
+                        return `<button data-idx="${i}" style="padding:0.3rem 0.9rem;border:1px solid ${border};border-radius:5px;background:${bg};color:${color};cursor:pointer;font-size:0.82rem;font-weight:${b.primary ? '600' : 'normal'};">${escapeHtml(b.label)}</button>`;
                     }).join('')}
                 </div>
             `;
