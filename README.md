@@ -1,120 +1,99 @@
-# 拼图游戏 - 前端 (纯静态)
+# 🧩 拼图游戏 - 前端 (纯静态)
 
-HTML5 Canvas 拼图游戏,纯静态前端,通过 `fetch` 调后端 API。
+## 背景
 
-## 项目结构
+为了让孩子可以拼图自由,开发了这套系统 — 随拍、随玩。把生活中任何一张照片上传成关卡,随时开拼。
 
-```
-puzzle-frontend/
-├── index.html         # 首页(系统关卡列表 + 房间码入口)
-├── login.html         # 登录
-├── register.html      # 注册(两步:邮箱 + 验证码)
-├── dashboard.html     # 我的关卡 / 创建关卡
-├── play.html          # 拼图游戏页
-├── css/
-│   ├── common.css     # 通用样式
-│   ├── index.css      # 拼图页样式
-│   └── rem.css        # rem 自适应布局
-├── js/
-│   ├── config.js      # ★ 环境配置(API_BASE,见下)
-│   ├── api.js         # 统一 fetch 封装(依赖 config.js)
-│   ├── common.js      # renderNav / flashMsg 工具
-│   ├── game.js        # 拼图核心(canvas + 触摸/拖拽)
-│   ├── index.js       # 老版拼图引擎(已废弃,仅保留)
-│   └── zepto.js       # 移动端 JS 库
-├── img/
-│   ├── logo.png
-│   └── game/1.png, 2.png, 3.png   # 老版内嵌关卡图
-└── audio/             # 拼图音效
-```
+## 场景
 
-## 环境切换 (config.js)
+| 首页 · 系统关卡 | 上传关卡 | 游戏进行中 |
+|---|---|---|
+| ![首页](img/home.png) | ![上传](img/upload.png) | ![游戏中](img/playing.png) |
 
-前端只有一处环境配置:`js/config.js`
+## 安装
 
-```js
-// 开发环境(默认提交版本)
-window.API_BASE = 'http://localhost:5000';
-
-// 生产环境(部署前改)
-window.API_BASE = '';   // 空字符串 = 同源相对路径
-```
-
-部署到生产前:
 ```bash
+git clone <your-repo-url> puzzle-frontend
+cd puzzle-frontend
+```
+
+纯静态资源(HTML/CSS/JS),**无需 npm、无需构建**,任意静态服务器即可托管。
+
+## 部署
+
+前端是纯静态资源,部署到 nginx 即可。后端 API 另行部署(见 `puzzle-backend` 仓库)。
+
+```bash
+# 1. 切换生产配置(同源相对路径)
 cp js/config.prod.js.example js/config.js
-# 然后把前端目录整个 rsync 到 nginx 服务器
+
+# 2. 部署到 nginx 目录
+rsync -av --delete ./ /var/www/puzzle-frontend/
 ```
 
-## 本地开发
-
-需要后端在 `localhost:5000` 跑(参见 `../puzzle-backend` 仓库的 README)。
-
-任选一种静态服务器:
-
-```bash
-# Python 自带
-python -m http.server 8080
-
-# 或 node
-npx http-server -p 8080
-
-# 或直接用后端的 serve.py(自动起前后端)
-cd ../puzzle-backend && python serve.py
-```
-
-浏览器打开 `http://localhost:8080`。
-
-> **注意**: 不要直接 `file://` 打开 HTML — fetch 会受 CORS 限制。
-
-## 生产部署
-
-### nginx 配置
+nginx 反代后端 API + 上传图片:
 
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name h5.threeperson.com;
-
+    server_name xx.xxxxx.com;
     root /var/www/puzzle-frontend;
     index index.html;
     client_max_body_size 10M;
 
-    # 后端 API 反代
     location /api/ {
-        proxy_pass http://127.0.0.1:5000/api/;
+        proxy_pass http://127.0.0.1:5000;
         proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # 上传图片反代
     location /uploads/ {
-        proxy_pass http://127.0.0.1:5000/uploads/;
+        proxy_pass http://127.0.0.1:5000;
         proxy_set_header Host $host;
+        expires 7d;
     }
 
-    # 静态文件 + SPA fallback
     location / {
         try_files $uri $uri/ /index.html;
     }
 }
 ```
 
-部署步骤:
+## 启动
+
+### 本地开发
 
 ```bash
-# 1. 切换到生产配置
-cp js/config.prod.js.example js/config.js
+# 后端(另一个终端,见 puzzle-backend 仓库)
+cd ../puzzle-backend && python app.py        # http://localhost:5000
 
-# 2. 上传到服务器
-rsync -av --delete puzzle-frontend/ /var/www/puzzle-frontend/
+# 前端
+python -m http.server 8080                  # http://localhost:8080
 ```
 
-## 浏览器兼容性
+浏览器打开 `http://localhost:8080`。
 
-- Chrome / Safari / Firefox / Edge 现代版本
-- 移动端: iOS Safari, Android Chrome
-- 使用了 Canvas、Fetch、ES2017 语法(无构建步骤,直接运行)
+### 环境切换
 
+前端只用一处配置 [js/config.js](js/config.js):
+
+```js
+window.API_BASE = 'http://localhost:5000';  // 开发(默认)
+window.API_BASE = '';                        // 生产(同源相对路径)
+```
+
+## 目录结构
+
+```
+puzzle-frontend/
+├── index.html         # 首页(系统关卡列表 + 房间码入口)
+├── login.html         # 登录
+├── register.html      # 注册(邮箱 + 验证码)
+├── dashboard.html     # 我的关卡 / 创建关卡
+├── play.html          # 拼图游戏页
+├── css/               # 样式
+├── js/                # config.js / api.js / common.js / game.js
+├── img/               # 关卡图 + 场景截图
+└── audio/             # 拼图音效
+```
