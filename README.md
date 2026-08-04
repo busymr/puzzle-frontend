@@ -118,10 +118,3 @@ rsync -av --delete puzzle-frontend/ /var/www/puzzle-frontend/
 - 移动端: iOS Safari, Android Chrome
 - 使用了 Canvas、Fetch、ES2017 语法(无构建步骤,直接运行)
 
-## 可清理的旧文件(可选)
-
-- `gulpfile.js` — 老版 gulp 构建脚本,已不再需要(前端无构建步骤)
-- `instance/` — 空目录残留,Flask 时代遗物
-- `js/index.js` — 旧版拼图引擎,被 `js/game.js` 取代,未在 HTML 引用
-
-可手动删除:`rm gulpfile.js && rm -rf instance/ && rm js/index.js`
